@@ -1,0 +1,7 @@
+\.git.*
+\bblib$
+\bpm_to_blib$
+.*\.bak
+\bMakefile$
+\bMYMETA.(json|yml)$
+^XS\.(c|o|bs|dll|so|bundle)$
