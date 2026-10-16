@@ -110,7 +110,7 @@ sub parse_plist_file
     if (ref $file) {
         _parse(parse_file => $file);
     } else {
-        carp("parse_plist_file: file [$file] does not exist!"), return unless -e $file;
+        die "parse_plist_file: file [$file] does not exist!" unless -e $file;
         open my $fh, "<", $file;
         _parse(parse_file => $fh);
     }
