@@ -152,7 +152,12 @@ sub _parse {
                                               End   => \&handle_end,
                                               Char  => \&handle_char,
                                               Final => \&handle_final });
-        return $p->parse($data);
+        my $result;
+        eval {
+            $result = $p->parse($data);
+            1;
+        } or die "doesn't look like a valid plist: $@";
+        return $result;
     }
 }
 
