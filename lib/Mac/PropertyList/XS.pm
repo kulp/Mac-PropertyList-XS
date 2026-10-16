@@ -185,6 +185,14 @@ An alias to parse_plist, provided for better regularity compared to Perl SAX.
 
 *parse_plist_string = \&parse_plist;
 
+=item create_from( HASH_REF | ARRAY_REF | STRING )
+
+Dispatches to C<create_from_ref> or C<create_from_string> depending on the type of the argument.
+
+=cut
+
+*create_from = \&Mac::PropertyList::SAX::create_from;
+
 =item create_from_ref( HASH_REF | ARRAY_REF )
 
 Create a plist from an array or hash reference.
