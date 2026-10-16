@@ -1,14 +1,69 @@
-# Stolen from Mac::PropertyList (by comdog) for use in Mac::PropertyList::XS (by kulp)
+#!/usr/bin/env perl
 
-use Test::More tests => 5;
+use Test::More;
 
-use Mac::PropertyList::XS;
+=encoding utf8
+
+=head1 NAME
+
+array.t
+
+=head1 SYNOPSIS
+
+	# run all the tests
+	% perl Makefile.PL
+	% make test
+
+	# run all the tests
+	% prove
+
+	# run a single test
+	% perl -Ilib t/array.t
+
+	# run a single test
+	% prove t/array.t
+
+=head1 AUTHORS
+
+Original author: brian d foy C<< <briandfoy@pobox.com> >>
+
+Contributors:
+
+=over 4
+
+=item Tom Wyant C<< <wyant@cpan.org> >>
+
+=back
+
+=head1 SOURCE
+
+This file was originally in https://github.com/briandfoy/mac-propertylist
+
+=head1 COPYRIGHT
+
+Copyright © 2002-2026, brian d foy, C<< <briandfoy@pobox.com> >>
+
+=head1 LICENSE
+
+This file is licenses under the Artistic License 2.0. You should have
+received a copy of this license with this distribution.
+
+=cut
+
+my $class = $ENV{MAC_PROPERTYLIST_TEST_MODULE}
+    || ( -e 'lib/Mac/PropertyList/XS.pm' ? 'Mac::PropertyList::XS'
+                                         : 'Mac::PropertyList::SAX' );
+use_ok( $class ) or BAIL_OUT( "$class did not compile\n" );
+
+my $type_ns = $class eq 'Mac::PropertyList::XS' ? 'Mac::PropertyList::SAX' : $class;
+my $type_class = $type_ns . '::array';
+my $parse_fqname = $class . '::parse_plist';
 
 ########################################################################
 # Test the array bits
 {
-my $array = Mac::PropertyList::array->new();
-isa_ok( $array, "Mac::PropertyList::array", 'Make empty object' );
+my $array = $type_class->new();
+isa_ok( $array, $type_class, 'Make empty $type_class object' );
 is( $array->count, 0, 'Empty object has no elements' );
 }
 
@@ -25,11 +80,27 @@ my $array =<<"HERE";
 </plist>
 HERE
 
-$plist = Mac::PropertyList::XS::parse_plist( $array );
-isa_ok( $plist, "Mac::PropertyList::array", "Make object  from plist string" );
+$plist = &{$parse_fqname}( $array );
+isa_ok( $plist, $type_class, "Make object from plist string" );
 is( $plist->count, 4, "Object has right number of values" );
 
 my @values = $plist->values;
-ok( eq_array( \@values, [qw(Mimi Roscoe Juliet Buster)] ), 
+ok( eq_array( \@values, [qw(Mimi Roscoe Juliet Buster)] ),
 	"Object has right values" );
 
+note 'Try non-canonical layout';
+$plist = &{$parse_fqname}( <<"HERE" );
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<array><string>Athos</string><string>Porthos</string><string>Aramis</string></array>
+</plist>
+HERE
+isa_ok( $plist, $type_class, "Make object from non-canonical plist string" );
+is( $plist->count, 3, "Non-canonical object has right number of values" );
+
+@values = $plist->values();
+ok( eq_array( \@values, [ qw{ Athos Porthos Aramis } ] ),
+	"Non-canonical object has right values" );
+
+done_testing();
