@@ -8,7 +8,7 @@
 
 // for base64 decoding
 static unsigned char alphabet[64] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-static char decoder[256];
+static unsigned char decoder[256];
 
 #define COMPLEX_TYPES \
     _R(dict) \
@@ -137,8 +137,7 @@ static int base64_decode(size_t ilen, const char in[ilen], size_t olen, char out
     for (i = 0; in[i]; i++) {
         unsigned char c = in[i];
         if (c == '=') break;
-        if (isSPACE(c)) continue;
-        // maybe handle bogus data better ?
+        if (decoder[c] > 63) continue; // not in the base64 alphabet
         bits += decoder[c];
         char_count++;
         if (char_count == 4) {
@@ -152,17 +151,14 @@ static int base64_decode(size_t ilen, const char in[ilen], size_t olen, char out
         }
     }
 
-    if (in[i]) { /* c == '=' */
-        switch (char_count) {
-          case 1: return -1;
-          case 2:
-            out[j++] = bits >> 10;
-            break;
-          case 3:
-            out[j++] = bits >> 16;
-            out[j++] = (bits >> 8) & 0xff;
-            break;
-        }
+    switch (char_count) {
+      case 2:
+        out[j++] = bits >> 10;
+        break;
+      case 3:
+        out[j++] = bits >> 16;
+        out[j++] = (bits >> 8) & 0xff;
+        break;
     }
 
     return j;
@@ -310,6 +306,7 @@ handle_init(SV *expat)
 
         if (!decoder[0]) {
             int i;
+            memset(decoder, 0xff, sizeof decoder);
             for (i = (sizeof alphabet) - 1; i >= 0 ; i--)
                 decoder[alphabet[i]] = i;
         }
