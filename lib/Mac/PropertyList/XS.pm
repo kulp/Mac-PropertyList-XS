@@ -110,7 +110,7 @@ sub parse_plist_file
     if (ref $file) {
         _parse(parse_file => $file);
     } else {
-        carp("parse_plist_file: file [$file] does not exist!"), return unless -e $file;
+        die "parse_plist_file: file [$file] does not exist!" unless -e $file;
         open my $fh, "<", $file;
         _parse(parse_file => $fh);
     }
@@ -152,7 +152,12 @@ sub _parse {
                                               End   => \&handle_end,
                                               Char  => \&handle_char,
                                               Final => \&handle_final });
-        return $p->parse($data);
+        my $result;
+        eval {
+            $result = $p->parse($data);
+            1;
+        } or die "doesn't look like a valid plist: $@";
+        return $result;
     }
 }
 
@@ -179,6 +184,14 @@ An alias to parse_plist, provided for better regularity compared to Perl SAX.
 =cut
 
 *parse_plist_string = \&parse_plist;
+
+=item create_from( HASH_REF | ARRAY_REF | STRING )
+
+Dispatches to C<create_from_ref> or C<create_from_string> depending on the type of the argument.
+
+=cut
+
+*create_from = \&Mac::PropertyList::SAX::create_from;
 
 =item create_from_ref( HASH_REF | ARRAY_REF )
 
